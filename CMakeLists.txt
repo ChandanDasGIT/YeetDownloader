@@ -28,21 +28,23 @@ qt_standard_project_setup()
 add_library(backend STATIC
     backend/downloadPanel/folderPaths.h
     backend/downloadPanel/folderPaths.cpp
-    backend/downloadPanel/processRunner.h
-    backend/downloadPanel/processRunner.cpp
-    backend/downloadPanel/sha256.h
-    backend/downloadPanel/sha256.cpp
+    backend/common/processRunner.h
+    backend/common/processRunner.cpp
+    backend/common/sha256.h
+    backend/common/sha256.cpp
     backend/downloadPanel/ytdlpBinary.h
     backend/downloadPanel/ytdlpBinary.cpp
     backend/downloadPanel/ytdlpCommand.h
     backend/downloadPanel/ytdlpCommand.cpp
     backend/downloadPanel/ytdlpOutputParser.h
     backend/downloadPanel/ytdlpOutputParser.cpp
+    backend/update/appUpdate.h
+    backend/update/appUpdate.cpp
 )
 if(WIN32)
-    target_sources(backend PRIVATE backend/downloadPanel/processRunner_windows.cpp)
+    target_sources(backend PRIVATE backend/common/processRunner_windows.cpp)
 else()
-    target_sources(backend PRIVATE backend/downloadPanel/processRunner_posix.cpp)
+    target_sources(backend PRIVATE backend/common/processRunner_posix.cpp)
 endif()
 set_target_properties(backend PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 target_include_directories(backend PUBLIC ${CMAKE_SOURCE_DIR})
@@ -54,7 +56,10 @@ qt_add_executable(appYeetDownloader
     main.cpp
     wrapper/downloadPanel/downloadPanelWrap.h
     wrapper/downloadPanel/downloadPanelWrap.cpp
+    wrapper/update/updateWrap.h
+    wrapper/update/updateWrap.cpp
 )
+target_compile_definitions(appYeetDownloader PRIVATE APP_VERSION="${PROJECT_VERSION}")
 
 if(WIN32)
     # The .exe's icon, and no console window behind the app
@@ -70,6 +75,7 @@ qt_add_qml_module(appYeetDownloader
         frontend/downloadPanel/DownloadPanel.qml
         frontend/downloadPanel/FolderPicker.qml
         frontend/downloadPanel/StatusCard.qml
+        frontend/update/UpdateDialog.qml
 )
 
 target_link_libraries(appYeetDownloader PRIVATE

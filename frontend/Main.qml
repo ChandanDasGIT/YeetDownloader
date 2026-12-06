@@ -57,6 +57,30 @@ ApplicationWindow {
                     appSettings.themeChoice = index
                 }
             }
+
+            ToolButton {
+                text: "\u22ee"
+                font.pixelSize: 20
+                onClicked: appMenu.open()
+
+                Menu {
+                    id: appMenu
+                    width: 260
+                    x: parent.width - width
+                    y: parent.height
+
+                    MenuItem {
+                        text: "Check for updates now"
+                        onTriggered: updater.checkNow()
+                    }
+                    MenuItem {
+                        text: "Check automatically"
+                        checkable: true
+                        checked: updater.autoCheck
+                        onToggled: updater.autoCheck = checked
+                    }
+                }
+            }
         }
 
         DownloadPanel {
@@ -64,5 +88,10 @@ ApplicationWindow {
             Layout.fillHeight: true
             isDarkTheme: root.isDarkTheme
         }
+    }
+
+    UpdateDialog {
+        transientParent: root
+        appBusy: downloadPanel.isBusy
     }
 }

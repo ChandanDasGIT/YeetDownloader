@@ -1,7 +1,11 @@
 #include "sha256.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <vector>
 
 namespace {
 
@@ -56,34 +60,79 @@ void compress(std::array<uint32_t, 8> &h, const unsigned char *block)
 
 } // namespace
 
+namespace {
+
+// Fed in pieces; the result once everything is in.
+class Sha256
+{
+public:
+    void add(const unsigned char *data, size_t size)
+    {
+        m_length += size;
+        while (size > 0) {
+            const size_t take = std::min(size, size_t(64) - m_used);
+            for (size_t i = 0; i < take; ++i)
+                m_block[m_used + i] = data[i];
+            m_used += take;
+            data += take;
+            size -= take;
+            if (m_used == 64) {
+                compress(m_h, m_block);
+                m_used = 0;
+            }
+        }
+    }
+
+    std::string hex()
+    {
+        const uint64_t bitLen = m_length * 8;
+        unsigned char tail[128] = {};
+        for (size_t i = 0; i < m_used; ++i)
+            tail[i] = m_block[i];
+        tail[m_used] = 0x80;
+        const size_t tailLen = m_used < 56 ? 64 : 128;
+        for (int i = 0; i < 8; ++i)
+            tail[tailLen - 1 - i] = static_cast<unsigned char>(bitLen >> (8 * i));
+        compress(m_h, tail);
+        if (tailLen == 128)
+            compress(m_h, tail + 64);
+
+        static const char digits[] = "0123456789abcdef";
+        std::string out;
+        out.reserve(64);
+        for (uint32_t word : m_h)
+            for (int shift = 28; shift >= 0; shift -= 4)
+                out.push_back(digits[(word >> shift) & 0xf]);
+        return out;
+    }
+
+private:
+    std::array<uint32_t, 8> m_h = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                                   0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    unsigned char m_block[64] = {};
+    size_t m_used = 0;
+    uint64_t m_length = 0;
+};
+
+} // namespace
+
 std::string sha256Hex(const std::string &data)
 {
-    std::array<uint32_t, 8> h = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                                 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    Sha256 sum;
+    sum.add(reinterpret_cast<const unsigned char *>(data.data()), data.size());
+    return sum.hex();
+}
 
-    const auto *bytes = reinterpret_cast<const unsigned char *>(data.data());
-    const size_t fullBlocks = data.size() / 64;
-    for (size_t i = 0; i < fullBlocks; ++i)
-        compress(h, bytes + i * 64);
-
-    unsigned char tail[128] = {};
-    const size_t rem = data.size() % 64;
-    for (size_t i = 0; i < rem; ++i)
-        tail[i] = bytes[fullBlocks * 64 + i];
-    tail[rem] = 0x80;
-    const size_t tailLen = rem < 56 ? 64 : 128;
-    const uint64_t bitLen = uint64_t(data.size()) * 8;
-    for (int i = 0; i < 8; ++i)
-        tail[tailLen - 1 - i] = static_cast<unsigned char>(bitLen >> (8 * i));
-    compress(h, tail);
-    if (tailLen == 128)
-        compress(h, tail + 64);
-
-    static const char hex[] = "0123456789abcdef";
-    std::string out;
-    out.reserve(64);
-    for (uint32_t word : h)
-        for (int shift = 28; shift >= 0; shift -= 4)
-            out.push_back(hex[(word >> shift) & 0xf]);
-    return out;
+std::string sha256OfFile(const std::string &path)
+{
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    if (!in)
+        return {};
+    Sha256 sum;
+    std::vector<char> buffer(1 << 16);
+    while (in) {
+        in.read(buffer.data(), std::streamsize(buffer.size()));
+        sum.add(reinterpret_cast<const unsigned char *>(buffer.data()), size_t(in.gcount()));
+    }
+    return in.bad() ? std::string() : sum.hex();
 }

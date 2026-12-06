@@ -1,5 +1,6 @@
 # Pushing a tag like v2.0 builds and tests Linux and Windows, then publishes
-# the source tarball and the Windows installer as a GitHub release.
+# the source tarball, the Linux AppImage and tarball, and the Windows installer
+# as a GitHub release (the app updates itself from these).
 # "Run workflow" on the Actions page builds and tests only.
 name: Build
 
@@ -18,7 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libgl-dev libxkbcommon-dev ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl-dev libxkbcommon-dev ffmpeg file libegl1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libdbus-1-3
       - name: Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -27,7 +32,7 @@ jobs:
           cache: true
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build
       # The app must start with an empty log and set up yt-dlp by itself
       - name: Start-up test
@@ -38,12 +43,35 @@ jobs:
           cat "$RUNNER_TEMP/startup.log"
           test -x "$XDG_DATA_HOME/YeetDownloader/yt-dlp" || { echo "::error::yt-dlp was not set up"; exit 1; }
           test ! -s "$RUNNER_TEMP/startup.log" || { echo "::error::The start-up log is not empty"; exit 1; }
+      # The AppImage and the tarball (release/linux/make-packages.sh)
+      - name: Linux packages
+        env:
+          QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
+        run: release/linux/make-packages.sh build dist
+      # Both must start with an empty log too (offscreen, a fresh profile)
+      - name: Packages start-up test
+        run: |
+          export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 APPIMAGE_EXTRACT_AND_RUN=1
+          tar -C "$RUNNER_TEMP" -xJf dist/YeetDownloader-*-linux-x86_64.tar.xz
+          for app in "$RUNNER_TEMP"/YeetDownloader-*-linux-x86_64/app/AppRun dist/YeetDownloader-*-x86_64.AppImage; do
+            profile="$(mktemp -d)"
+            XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" \
+              timeout -s INT 20 "$app" > "$profile/startup.log" 2>&1 || true
+            echo "== $app"; cat "$profile/startup.log"
+            test ! -s "$profile/startup.log" || { echo "::error::$app: the start-up log is not empty"; exit 1; }
+          done
       - name: Source tarball
         run: git archive --format=tar --prefix=YeetDownloader/ HEAD | xz -9 > YeetDownloader-source.tar.xz
       - uses: actions/upload-artifact@v6
         with:
           name: YeetDownloader-source
           path: YeetDownloader-source.tar.xz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: YeetDownloader-linux-x86_64
+          path: |
+            dist/*.AppImage
+            dist/*.tar.xz
 
   windows:
     name: Windows

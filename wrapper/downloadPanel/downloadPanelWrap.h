@@ -1,6 +1,6 @@
 #pragma once
 
-#include "backend/downloadPanel/processRunner.h"
+#include "backend/common/processRunner.h"
 #include "backend/downloadPanel/ytdlpCommand.h"
 #include "backend/downloadPanel/ytdlpOutputParser.h"
 

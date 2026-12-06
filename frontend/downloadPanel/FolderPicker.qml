@@ -11,10 +11,9 @@ import Qt.labs.folderlistmodel
 // a clickable path bar, the folders of the current one, Cancel / "Use this folder".
 // Click a folder to open it. Keys: arrows pick a row, Enter opens it (or, with
 // none picked, uses the shown folder), Backspace goes up, Esc cancels.
-Popup {
+Window {
     id: root
 
-    property string title: "Choose a folder"
     property string folder: ""                 // local path, "/" between folders
     property var drives: []                    // read each time it opens
 
@@ -38,7 +37,8 @@ Popup {
     function pick(startFolder) {
         folder = downloadPanel.isFolder(startFolder) ? startFolder : places.length > 0 ? places[0].path : "/"
         drives = downloadPanel.otherDrives()
-        open()
+        show()
+        requestActivate()
         list.forceActiveFocus()
     }
 
@@ -57,28 +57,15 @@ Popup {
         close()
     }
 
-    parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(parent ? parent.width - 32 : 600, 600)
-    height: Math.min(parent ? parent.height - 32 : 500, 500)
-    modal: true
-    focus: true
-    padding: 0
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150 }
-        NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: 150; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: 100 }
-    }
-
-    background: Rectangle {
-        color: root.Material.dialogColor
-        radius: 12
-        border.color: root.Material.dividerColor
-    }
+    // A dialog window of its own: floats over the main window (centred on it) and blocks it while open
+    flags: Qt.Dialog
+    modality: Qt.WindowModal
+    title: "Choose a folder"
+    width: 600
+    height: 500
+    minimumWidth: 480
+    minimumHeight: 360
+    color: Material.dialogColor
 
     FolderListModel {
         id: folders
@@ -90,15 +77,20 @@ Popup {
         sortCaseSensitive: false
     }
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        anchors.fill: parent
         spacing: 0
+
+        // Esc from anywhere in the window (the keys of the focused control come up to here)
+        Keys.onEscapePressed: root.close()
 
         // ---- Title
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 20
-            Layout.rightMargin: 8
-            Layout.topMargin: 8
+            Layout.rightMargin: 16
+            Layout.topMargin: 16
+            Layout.bottomMargin: 8
             spacing: 10
 
             FolderIcon { color: root.Material.accent }
@@ -109,12 +101,6 @@ Popup {
                 font.pixelSize: 16
                 font.bold: true
                 elide: Text.ElideRight
-            }
-
-            ToolButton {
-                text: "✕"
-                font.pixelSize: 14
-                onClicked: root.close()
             }
         }
 
@@ -363,8 +349,8 @@ Popup {
             Layout.fillWidth: true
             Layout.leftMargin: 20
             Layout.rightMargin: 16
-            Layout.topMargin: 4
-            Layout.bottomMargin: 8
+            Layout.topMargin: 8
+            Layout.bottomMargin: 10
             spacing: 4
 
             Label {

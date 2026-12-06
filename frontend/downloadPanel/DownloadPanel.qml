@@ -24,6 +24,7 @@ ColumnLayout {
     FolderPicker {
         id: folderPicker
         title: "Select Download Location"
+        transientParent: panel.Window.window
         onPicked: (path) => {
             downloadPanel.downloadPath = path
             downloadSettings.folder = downloadPanel.downloadPath

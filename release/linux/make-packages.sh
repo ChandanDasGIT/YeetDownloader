@@ -199,10 +199,22 @@ while IFS= read -r -d '' f; do
             fi
         fi
     fi
+    # ICU from Qt's own folder (Qt's builds bring it): its licence, kept in this folder
+    case "$name" in libicu*)
+        if [ $found = 0 ]; then
+            install -Dm644 "$here/ICU-LICENSE.txt" "$doc/licenses/icu/LICENSE"
+            found=1
+        fi ;;
+    esac
     [ $found = 1 ] || unlicensed="$unlicensed $name"
 done < <(find "$appdir/usr/lib" -maxdepth 1 \( -type f -o -type l \) -name '*.so*' -print0)
 if [ -n "$unlicensed" ]; then
-    echo "::warning::No licence file found for these bundled libraries:$unlicensed"
+    # A release must not ship without them (CI); a local test build only warns
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        echo "::error::No licence file found for these bundled libraries:$unlicensed"
+        exit 1
+    fi
+    echo "Warning: no licence file found for these bundled libraries:$unlicensed" >&2
 fi
 
 # ------------------------------------------------------------------ the AppImage

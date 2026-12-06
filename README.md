@@ -12,6 +12,7 @@ A lightweight Qt/QML frontend for downloading audio and video via `yt-dlp`, for 
 * Clear error messages (yt-dlp's own) and a summary at the end
 * Remembers your download folder
 * Sets up and updates its own copy of `yt-dlp`, checked against yt-dlp's published SHA-256 checksums
+* Updates itself: at start it looks for a new release (⋮ menu: "Check for updates now", "Check automatically"), and checks the download against the release's SHA-256 before installing it
 
 ## Windows
 
@@ -23,6 +24,25 @@ Download `YeetDownloader-<version>-setup-x64.exe` from the [Releases](https://gi
       winget install Gyan.FFmpeg
 
 ## Linux
+
+Download one of these from the [Releases](https://github.com/ChandanDasGIT/YeetDownloader/releases) page. Both include Qt, need no `sudo` and update themselves. You need **ffmpeg** (for making MP3 and MP4 files) and **Python 3** (to run `yt-dlp`, which the app downloads by itself).
+
+### AppImage
+
+  chmod +x YeetDownloader-<version>-x86_64.AppImage
+  ./YeetDownloader-<version>-x86_64.AppImage
+
+### Tarball (with a menu entry)
+
+  tar -xf YeetDownloader-<version>-linux-x86_64.tar.xz
+  cd YeetDownloader-<version>-linux-x86_64
+  ./install-app.sh
+
+It installs into `~/.local/opt/YeetDownloader`, with the `YeetDownloader` command in `~/.local/bin` and an entry in the app menu. Remove it with `./uninstall-app.sh`; your settings stay.
+
+## Building from source (Linux)
+
+A copy built from source doesn't update itself: when a new version is out, it says so and links to the release page.
 
 ### Prerequisites
 

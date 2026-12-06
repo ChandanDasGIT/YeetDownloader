@@ -11,12 +11,16 @@ These packages include software made by others, under the licences below.
    They are ordinary shared libraries: you may replace them with your own
    build of the same Qt version.
 
-2. Other system libraries
+2. ICU (https://icu.unicode.org)
+   libicuuc, libicui18n and libicudata in usr/lib come with Qt, under the
+   Unicode License: see usr/share/doc/YeetDownloader/licenses/icu/LICENSE.
+
+3. Other system libraries
    The other libraries in usr/lib come from the system the package was built
    on (Ubuntu, for the releases). The licence of each one is in
    usr/share/doc/YeetDownloader/licenses/<package>/.
 
-3. The AppImage runtime (in the AppImage only)
+4. The AppImage runtime (in the AppImage only)
    https://github.com/AppImage/type2-runtime
    It also contains mimalloc (MIT, https://github.com/microsoft/mimalloc).
    Its licence, as published:

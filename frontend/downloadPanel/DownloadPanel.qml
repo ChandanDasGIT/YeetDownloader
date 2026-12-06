@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import QtCore
 
 ColumnLayout {
@@ -22,12 +21,11 @@ ColumnLayout {
             downloadPanel.downloadPath = downloadSettings.folder
     }
 
-    FolderDialog {
-        id: folderDialog
+    FolderPicker {
+        id: folderPicker
         title: "Select Download Location"
-        currentFolder: downloadPanel.downloadFolderUrl
-        onAccepted: {
-            downloadPanel.downloadPath = selectedFolder
+        onPicked: (path) => {
+            downloadPanel.downloadPath = path
             downloadSettings.folder = downloadPanel.downloadPath
         }
     }
@@ -59,7 +57,7 @@ ColumnLayout {
             text: "Browse"
             flat: true
             enabled: !downloadPanel.isBusy
-            onClicked: folderDialog.open()
+            onClicked: folderPicker.pick(downloadPanel.downloadPath)
         }
     }
 

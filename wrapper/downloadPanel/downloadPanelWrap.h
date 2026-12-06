@@ -7,6 +7,8 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
+#include <QUrl>
+#include <QVariantList>
 
 #include <optional>
 
@@ -17,7 +19,6 @@ class downloadPanelWrap : public QObject
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool isBusy READ isBusy NOTIFY isBusyChanged)
     Q_PROPERTY(QString downloadPath READ downloadPath WRITE setDownloadPath NOTIFY downloadPathChanged)
-    Q_PROPERTY(QString downloadFolderUrl READ downloadFolderUrl NOTIFY downloadPathChanged)
 
 public:
     explicit downloadPanelWrap(QObject *parent = nullptr);
@@ -27,12 +28,21 @@ public:
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void openDownloadFolder();
 
+    // For the folder picker. Paths use "/" on every platform.
+    Q_INVOKABLE QString localPath(const QUrl &url) const;
+    Q_INVOKABLE QUrl folderUrl(const QString &path) const;
+    Q_INVOKABLE QString displayPath(const QString &path) const; // the platform's separators ("C:\Music")
+    Q_INVOKABLE bool isFolder(const QString &path) const;
+    Q_INVOKABLE bool isRootFolder(const QString &path) const;
+    Q_INVOKABLE QString parentFolder(const QString &path) const;
+    Q_INVOKABLE QVariantList pathParts(const QString &path) const; // [{ name, path }], root first
+    Q_INVOKABLE QVariantList otherDrives() const;                  // [{ name, path }]
+
     double progress() const { return m_progress; }
     QString status() const { return m_status; }
     bool isBusy() const { return m_isBusy; }
     QString downloadPath() const { return m_downloadPath; }
     void setDownloadPath(const QString &path);
-    QString downloadFolderUrl() const; // file:// URL, right on Windows too (file:///C:/...)
 
 signals:
     void progressChanged();

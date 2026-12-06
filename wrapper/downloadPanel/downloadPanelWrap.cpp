@@ -1,8 +1,10 @@
 #include "downloadPanelWrap.h"
 
+#include "backend/downloadPanel/folderPaths.h"
 #include "backend/downloadPanel/ytdlpBinary.h"
 
 #include <QDesktopServices>
+#include <QDir>
 #include <QNetworkReply>
 #include <QStandardPaths>
 #include <QUrl>
@@ -22,7 +24,7 @@ downloadPanelWrap::downloadPanelWrap(QObject *parent) : QObject(parent)
 
 void downloadPanelWrap::setDownloadPath(const QString &path)
 {
-    // FolderDialog gives file:// URLs
+    // A file:// URL is taken too
     const QString local = path.startsWith("file://") ? QUrl(path).toLocalFile() : path;
     if (local != m_downloadPath && folderExists(local.toStdString())) {
         m_downloadPath = local;
@@ -201,14 +203,61 @@ void downloadPanelWrap::cancel()
     }
 }
 
-QString downloadPanelWrap::downloadFolderUrl() const
-{
-    return QUrl::fromLocalFile(m_downloadPath).toString();
-}
-
 void downloadPanelWrap::openDownloadFolder()
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(m_downloadPath));
+}
+
+namespace {
+
+QVariantList toList(const std::vector<FolderPlace> &places)
+{
+    QVariantList out;
+    for (const FolderPlace &place : places)
+        out.append(QVariantMap{{"name", QString::fromStdString(place.name)}, {"path", QString::fromStdString(place.path)}});
+    return out;
+}
+
+} // namespace
+
+QString downloadPanelWrap::localPath(const QUrl &url) const
+{
+    return url.toLocalFile();
+}
+
+QUrl downloadPanelWrap::folderUrl(const QString &path) const
+{
+    return QUrl::fromLocalFile(path);
+}
+
+QString downloadPanelWrap::displayPath(const QString &path) const
+{
+    return QDir::toNativeSeparators(path);
+}
+
+bool downloadPanelWrap::isFolder(const QString &path) const
+{
+    return !path.isEmpty() && folderExists(path.toStdString());
+}
+
+bool downloadPanelWrap::isRootFolder(const QString &path) const
+{
+    return ::isRootFolder(path.toStdString());
+}
+
+QString downloadPanelWrap::parentFolder(const QString &path) const
+{
+    return QString::fromStdString(::parentFolder(path.toStdString()));
+}
+
+QVariantList downloadPanelWrap::pathParts(const QString &path) const
+{
+    return toList(::pathParts(path.toStdString()));
+}
+
+QVariantList downloadPanelWrap::otherDrives() const
+{
+    return toList(::otherDrives());
 }
 
 void downloadPanelWrap::setStatus(const QString &status)

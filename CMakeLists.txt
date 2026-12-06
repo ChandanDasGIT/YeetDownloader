@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(YeetDownloader VERSION 2.0.1 LANGUAGES CXX)
+project(YeetDownloader VERSION 2.0.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,8 @@ qt_standard_project_setup()
 
 # Backend: pure C++, must never link Qt
 add_library(backend STATIC
+    backend/downloadPanel/folderPaths.h
+    backend/downloadPanel/folderPaths.cpp
     backend/downloadPanel/processRunner.h
     backend/downloadPanel/processRunner.cpp
     backend/downloadPanel/sha256.h
@@ -66,6 +68,7 @@ qt_add_qml_module(appYeetDownloader
     QML_FILES
         frontend/Main.qml
         frontend/downloadPanel/DownloadPanel.qml
+        frontend/downloadPanel/FolderPicker.qml
         frontend/downloadPanel/StatusCard.qml
 )
 
